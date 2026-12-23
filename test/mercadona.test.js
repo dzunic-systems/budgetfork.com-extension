@@ -11,10 +11,11 @@ let cart;
 let putStatus;
 
 beforeEach(() => {
-  store = { 'MO-user': JSON.stringify({ customerId: 'c-1', token: 'tkn' }) };
-  globalThis.localStorage = { getItem: (k) => store[k] ?? null };
+  store = { 'MO-user': JSON.stringify({ uuid: 'c-1', token: 'tkn', refreshToken: 'r', userUuid: 'c-1' }) };
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  globalThis.document = { cookie: '__mo_ui=x; __mo_da=' + encodeURIComponent(JSON.stringify({ postalCode: '08023', warehouse: 'bcn1' })) };
   calls = [];
-  cart = { id: 'cart-1', version: 3, lines: [{ product_id: '3333', quantity: 1 }] };
+  cart = { id: 'cart-1', version: 3, lines: [{ product: { id: '3333', limit: 999 }, quantity: 1, sources: ['+SA'], version: 1 }] };
   putStatus = [200];
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : undefined, headers: init.headers });
@@ -31,8 +32,10 @@ function resp(status, body) {
   return { status, ok: status >= 200 && status < 300, json: async () => body };
 }
 
-test('ready: signed in only with a customer and a token', () => {
+test('ready: signed in only with a customer, a token and a delivery area', () => {
   assert.deepEqual(mercadona.ready(), { signedIn: true });
+  globalThis.document = { cookie: '__mo_ui=x' };
+  assert.match(mercadona.ready().note, /postcode/);
   store = {};
   assert.equal(mercadona.ready().signedIn, false);
 });
@@ -41,13 +44,13 @@ test('addLine: new product is appended; existing quantities are kept', async () 
   const r = await mercadona.addLine({ store_product_id: '10504', packs: 2 });
   assert.deepEqual(r, { status: 'added' });
   const put = calls.find((c) => c.method === 'PUT');
-  assert.equal(put.url, '/api/customers/c-1/cart/');
+  assert.equal(put.url, '/api/customers/c-1/cart/?lang=es&wh=bcn1');
   assert.equal(put.headers.Authorization, 'Bearer tkn');
   assert.deepEqual(put.body, {
     id: 'cart-1',
     version: 3,
     lines: [
-      { quantity: 1, product_id: '3333', sources: [] },
+      { quantity: 1, product_id: '3333', sources: ['+SA'] },
       { quantity: 2, product_id: '10504', sources: [] },
     ],
   });
@@ -78,5 +81,20 @@ test('addLine: signed out, unknown product, by-weight', async () => {
 
 test('the adapter never targets checkout', () => {
   assert.doesNotMatch(mercadona.cartUrl, /checkout|pago|payment/);
-  assert.equal(mercadona.verified, false, 'flip to true only after discovery confirms the endpoints');
+  assert.equal(mercadona.verified, true);
+});
+
+test('addLine keeps the page\'s local MO-cart copy in step', async () => {
+  await mercadona.addLine({ store_product_id: '10504', packs: 2 });
+  const local = JSON.parse(store['MO-cart']);
+  assert.equal(local.id, 'cart-1');
+  assert.equal(local.version, 4);
+  assert.deepEqual(local.lines.map((l) => [l.product_id, l.quantity]), [['3333', 1], ['10504', 2]]);
+});
+
+test('addLine: a product Mercadona silently drops is reported not_found', async () => {
+  globalThis.fetch = async (url, init = {}) =>
+    (init.method ?? 'GET') === 'GET' ? resp(200, cart) : resp(200, { ...cart, version: 4 });
+  const r = await mercadona.addLine({ store_product_id: '999999999', packs: 1 });
+  assert.equal(r.status, 'not_found');
 });
