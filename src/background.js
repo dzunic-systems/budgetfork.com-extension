@@ -76,9 +76,13 @@ chrome.runtime.onConnectExternal.addListener((port) => {
 });
 
 function chromeDeps(adapter, post, cancelled) {
+  // A page function that cannot run (syntax, CSP, tab gone) comes back with no
+  // result: that is an error, never "not signed in".
   const inPage = async (tabId, func, args = []) => {
     const [res] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func, args });
-    return res?.result;
+    if (res?.error) throw new Error(`store page script failed: ${res.error.message ?? res.error}`);
+    if (res?.result === undefined || res?.result === null) throw new Error('store page script did not run');
+    return res.result;
   };
   return {
     adapter,
@@ -96,7 +100,7 @@ function chromeDeps(adapter, post, cancelled) {
     async tabUrl(tabId) {
       return (await chrome.tabs.get(tabId)).url ?? '';
     },
-    ready: (tabId) => inPage(tabId, adapter.ready).then((r) => r ?? { signedIn: false }),
+    ready: (tabId) => inPage(tabId, adapter.ready),
     addLine: (tabId, line) => inPage(tabId, adapter.addLine, [line]),
     async navigate(tabId, url) {
       await chrome.tabs.update(tabId, { url, active: true });

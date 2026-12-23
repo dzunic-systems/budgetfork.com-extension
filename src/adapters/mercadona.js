@@ -15,7 +15,10 @@
 //
 // ready() and addLine() run INSIDE the store page (chrome.scripting,
 // world MAIN), using the page's own session. They must be self-contained:
-// no imports, no closures over module scope. They never send anything to
+// no imports, no closures over module scope, and written as `name: function
+// name() {}` — Chrome ships func.toString() to the page, and method
+// shorthand (`name() {}`) is not a valid function expression there
+// (test/adapters.test.js checks every adapter). They never send anything to
 // BudgetFork, and never touch checkout.
 
 export const mercadona = {
@@ -26,7 +29,7 @@ export const mercadona = {
   cartUrl: 'https://tienda.mercadona.es/cart',
 
   /** In page: is a customer signed in? */
-  ready() {
+  ready: function ready() {
     try {
       const raw = globalThis.localStorage.getItem('MO-user');
       const u = raw ? JSON.parse(raw) : null;
@@ -48,7 +51,7 @@ export const mercadona = {
   },
 
   /** In page: add line.packs of line.store_product_id to the cart. */
-  async addLine(line) {
+  addLine: async function addLine(line) {
     let u;
     try {
       u = JSON.parse(globalThis.localStorage.getItem('MO-user') || 'null');
