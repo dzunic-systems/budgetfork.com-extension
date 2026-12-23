@@ -1,0 +1,11 @@
+{
+  "name": "budgetfork-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "BudgetFork Basket: fills the user's own store cart with an approved basket, stops at the cart.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "zip": "node scripts/zip.mjs"
+  }
+}

@@ -1,0 +1,4 @@
+*.pem
+*.crx
+dist/
+node_modules/

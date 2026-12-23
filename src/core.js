@@ -1,0 +1,115 @@
+// The fill run, free of Chrome APIs so it can be tested in Node.
+//
+// A run takes ONE approved store basket (from the BudgetFork web app), makes
+// sure the user is signed in to that store in their own tab, adds each line
+// through the store adapter, and ends on the store's cart page. It never
+// checks out or pays: navigation to anything that looks like checkout or
+// payment is refused, and adapters can only add lines and report the cart URL.
+
+/** Line statuses the API accepts (internal/api/basket_store.go). */
+export const LINE_STATUSES = new Set(['added', 'not_found', 'out_of_stock', 'qty_limited', 'not_supported', 'error']);
+
+/** Paths no run may ever open, whatever the adapter says. */
+const FORBIDDEN = /(checkout|payment|pago|pagar|pay\b|order-confirm|confirmar-pedido|place-order|\/order\/|tramitar)/i;
+
+export function isForbiddenUrl(url) {
+  try {
+    const u = new URL(url);
+    return FORBIDDEN.test(u.pathname + u.search + u.hash);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * validateBasket checks the shape the web app sent. It returns an error string,
+ * or null when the basket is usable. The basket was approved server-side
+ * (hash-checked); this guards the extension against a malformed message.
+ */
+export function validateBasket(basket) {
+  if (!basket || typeof basket !== 'object') return 'no basket';
+  if (typeof basket.store !== 'string' || !basket.store) return 'basket has no store';
+  if (!Array.isArray(basket.lines) || basket.lines.length === 0) return 'basket has no lines';
+  if (basket.lines.length > 200) return 'basket is too large';
+  for (const l of basket.lines) {
+    if (!l || typeof l.store_product_id !== 'string' || !l.store_product_id) return 'a line has no store product id';
+    if (!l.by_weight && !(Number.isInteger(l.packs) && l.packs >= 1 && l.packs <= 50)) return `bad pack count for ${l.store_product_id}`;
+    if (l.by_weight && !(typeof l.buy_qty === 'number' && l.buy_qty > 0 && l.buy_qty <= 20000)) return `bad weight for ${l.store_product_id}`;
+  }
+  return null;
+}
+
+/**
+ * runFill drives one basket. deps (all async unless noted):
+ *   adapter        the store adapter (src/adapters/*.js)
+ *   openStoreTab() → tab id, focused on the adapter's start URL
+ *   tabUrl(tab)    → the tab's current URL
+ *   ready(tab)     → {signedIn, note?}  (runs adapter.ready in the page)
+ *   addLine(tab, line) → {status, note?} (runs adapter.addLine in the page)
+ *   navigate(tab, url)
+ *   sleep(ms)
+ *   post(msg)      sync: send a message to the web app's port
+ *   cancelled()    sync: true once the user cancelled
+ *   now()          sync: ms clock
+ * Options: paceMs between lines; signinTimeoutMs to wait for a sign-in.
+ */
+export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5 * 60 * 1000, signinPollMs = 3000 } = {}) {
+  const lines = [];
+  const stop = (message) => {
+    deps.post({ type: 'error', message, lines });
+    return { lines, error: message };
+  };
+
+  const bad = validateBasket(basket);
+  if (bad) return stop(bad);
+  const { adapter } = deps;
+  if (!adapter || adapter.store !== basket.store) return stop(`no adapter for ${basket.store}`);
+
+  const tab = await deps.openStoreTab();
+  const guard = async () => {
+    const url = await deps.tabUrl(tab);
+    if (isForbiddenUrl(url)) throw new Error('the store tab is on a checkout or payment page; stopping');
+    if (!adapter.hosts.some((h) => new URL(url).hostname === h)) throw new Error('the store tab left the store');
+  };
+
+  try {
+    // Signed in? If not, ask the user and wait (they sign in themselves).
+    let r = await deps.ready(tab);
+    if (!r.signedIn) {
+      deps.post({ type: 'needs_signin', store: basket.store, note: r.note });
+      const deadline = deps.now() + signinTimeoutMs;
+      while (!r.signedIn) {
+        if (deps.cancelled()) return stop('cancelled');
+        if (deps.now() > deadline) return stop(`not signed in to ${basket.store}`);
+        await deps.sleep(signinPollMs);
+        r = await deps.ready(tab);
+      }
+    }
+
+    for (const line of basket.lines) {
+      if (deps.cancelled()) return stop('cancelled');
+      await guard();
+      let res;
+      try {
+        res = await deps.addLine(tab, line);
+      } catch (e) {
+        res = { status: 'error', note: String(e?.message ?? e).slice(0, 200) };
+      }
+      const status = LINE_STATUSES.has(res?.status) ? res.status : 'error';
+      const out = { store_product_id: line.store_product_id, status };
+      if (res?.note) out.note = String(res.note).slice(0, 200);
+      lines.push(out);
+      deps.post({ type: 'progress', line: out });
+      if (res?.authLost) return stop(`signed out of ${basket.store} during the run`);
+      await deps.sleep(paceMs);
+    }
+
+    const cartUrl = adapter.cartUrl;
+    if (isForbiddenUrl(cartUrl)) return stop('adapter cart URL is not allowed');
+    await deps.navigate(tab, cartUrl);
+    deps.post({ type: 'done', lines, cart_url: cartUrl });
+    return { lines, cartUrl };
+  } catch (e) {
+    return stop(String(e?.message ?? e));
+  }
+}

@@ -1,0 +1,61 @@
+# BudgetFork Basket (browser extension)
+
+Fills the user's **own** supermarket cart with a basket they approved in BudgetFork, then stops at the store's
+cart page. The user checks out and pays at the store. Design: `api/docs/BASKET-FILL-PLAN.md` §5.
+
+- Talks only to the BudgetFork web app (`externally_connectable`, origin re-checked in `src/background.js`).
+- Never calls the BudgetFork API, stores nothing, reads no cookies or passwords, sends nothing anywhere.
+- Store calls run **inside the store tab** with the page's own session (`chrome.scripting`, world `MAIN`).
+- Navigation to checkout or payment pages is refused (`src/core.js` `isForbiddenUrl`), and a run stops if the
+  tab leaves the store.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `manifest.json` | MV3; `key` pins the dev extension id `imegelgempnhjgpkdmcbdlcopgmiifmk` |
+| `src/background.js` | Service worker: `hello`, the `basket-fill` port, Chrome glue |
+| `src/core.js` | The run (pure, tested): sign-in wait, per-line adds, guards, cart |
+| `src/adapters/*.js` | One per store; `ready()` and `addLine()` run in the store page |
+| `test/` | `npm test` (Node's built-in runner, no dependencies) |
+
+## Protocol (web app ↔ extension)
+
+```
+sendMessage {type:"hello"} → {ok, version, adapters:[slugs], unverified:[slugs]}
+connect "basket-fill", post {type:"fill", run_id, basket}
+  ← {type:"progress", line:{store_product_id, status, note?}}   per line
+  ← {type:"needs_signin", store, note?}                          user signs in in the store tab
+  ← {type:"done", lines, cart_url} | {type:"error", message, lines}
+post {type:"cancel"}                                             stops before the next line
+```
+
+Line statuses: `added`, `not_found`, `out_of_stock`, `qty_limited`, `not_supported`, `error`.
+
+## Run it locally
+
+1. `chrome://extensions` → Developer mode → **Load unpacked** → this folder. The id is
+   `imegelgempnhjgpkdmcbdlcopgmiifmk` (from `key`).
+2. The web app needs that id: `VITE_BASKET_EXTENSION_ID=imegelgempnhjgpkdmcbdlcopgmiifmk` (client-web
+   `.env.development` sets it for `npm run dev` on `http://localhost:5173`).
+3. Use a **dedicated Chrome profile** for store test accounts. Sign in to the store yourself; the extension
+   never sees a password.
+
+Before a Chrome Web Store upload, remove `http://localhost:5173/*` from `externally_connectable` and use the
+Web Store's id in the app's production config (`npm run zip` builds `dist/budgetfork-basket-<version>.zip`).
+
+## Adapter discovery (do once per store, with the owner signed in)
+
+1. In the test profile, open the store, sign in, set the delivery postcode or area.
+2. DevTools → Network → Fetch/XHR, Preserve log. Add one product, change its quantity, remove it.
+3. Record per request: method, URL, request headers that matter (auth), body, response body and status.
+   Note where the page keeps its session (localStorage key, cookie only, header).
+4. Note the product id the cart uses and check it equals the scraper's `store_product_id` for that product.
+5. Write the adapter (or fix the draft), put the recorded shapes in its test, set `verified: true`.
+6. Fill a real 3-item basket from the app; check the cart; **never** press checkout during tests. Empty the cart.
+
+| Store | Adapter | Status |
+|---|---|---|
+| Mercadona | `src/adapters/mercadona.js` | Draft: endpoints **unverified** (`/api/customers/{id}/cart/`, `MO-user` session) |
+| UAE stores | — | After feat/uae-store ships each store (slugs: spinneys, unioncoop, choithrams, carrefour-ae, lulu, kibsons) |
+| Dia, Carrefour ES, Condis | — | Handoff list in the app for now |
