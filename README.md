@@ -59,5 +59,6 @@ Web Store's id in the app's production config (`npm run zip` builds `dist/budget
 | Mercadona | `src/adapters/mercadona.js` | **Verified live 2026-12-23**: add, add-on-top, unknown id, local copy refresh (shape in the file header) |
 | Kibsons | verified 2026-12-24 | One add call per pack; weighed lines by hand |
 | Lulu | verified 2026-12-24 | pk read from the product page (store_url); one add per line |
-| UAE stores | — | After feat/uae-store ships each store (slugs: spinneys, unioncoop, carrefour-ae) |
+| Union Coop | verified 2026-12-24 | Magento form add (product id + form_key); UAE IP only; weighed lines by hand |
+| UAE stores | — | After feat/uae-store ships each store (slugs: spinneys, carrefour-ae) |
 | Dia, Carrefour ES, Condis | — | Handoff list in the app for now |

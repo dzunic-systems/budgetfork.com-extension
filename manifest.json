@@ -24,7 +24,8 @@
     "https://www.choithrams.com/*",
     "https://www.kibsons.com/*",
     "https://api.kibsons.com/*",
-    "https://gcc.luluhypermarket.com/*"
+    "https://gcc.luluhypermarket.com/*",
+    "https://www.unioncoop.ae/*"
   ],
   "externally_connectable": {
     "matches": [
