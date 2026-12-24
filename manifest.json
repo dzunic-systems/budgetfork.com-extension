@@ -3,12 +3,29 @@
   "name": "BudgetFork Basket",
   "version": "0.1.0",
   "description": "Fills your own supermarket cart with the basket you approved in BudgetFork. Stops at the cart: you check out and pay at the store.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoOsfsSIfv4rsiJ5bo+v0dbcvL8zGC8dR2giirlBtp14gcP2tEp3CCR3NIaklC4B7ciHpkGUxbyWgKinz0dZbtoigfrqVBjknRGf5KjoaeNnPhrIw8dIAHtULZjyWonFxIDfFU2CbO22Or95VNlLxxsOP65G+H2JqCUee2WeEoS+eybtFRrEdC4bFu4bq7V0tlsmf2t2/AlovzAHY8ySquEnx8TjdER03yHR35qTDpOw0vB0aqLO0rCFxIeMlEZhKHj15Pq278YHscy9DaYl2zkrVmHO8Vf5Qc5bBk7i5feSDY6mc10/2UQBXYrm4VXqqz1GoKY7Xl03oL4HrHuNEjwIDAQAB",
   "minimum_chrome_version": "116",
-  "background": { "service_worker": "src/background.js", "type": "module" },
-  "permissions": ["scripting", "tabs"],
-  "host_permissions": ["https://tienda.mercadona.es/*"],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://tienda.mercadona.es/*"
+  ],
   "externally_connectable": {
-    "matches": ["https://app.budgetfork.com/*", "http://localhost:5173/*"]
+    "matches": [
+      "https://app.budgetfork.com/*",
+      "http://localhost:5173/*"
+    ]
   }
 }
