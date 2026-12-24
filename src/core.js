@@ -12,10 +12,15 @@ export const LINE_STATUSES = new Set(['added', 'not_found', 'out_of_stock', 'qty
 /** Paths no run may ever open, whatever the adapter says. */
 const FORBIDDEN = /(checkout|payment|pago|pagar|pay\b|order-confirm|confirmar-pedido|place-order|\/order\/|tramitar)/i;
 
+/** Magento's CART page lives under /checkout/ ("/checkout/cart/"); exactly
+ *  that page is allowed, never anything below it or the checkout itself. */
+const MAGENTO_CART = /^\/checkout\/cart\/?$/i;
+
 export function isForbiddenUrl(url) {
   try {
     const u = new URL(url);
-    return FORBIDDEN.test(u.pathname + u.search + u.hash);
+    const path = MAGENTO_CART.test(u.pathname) ? '/cart/' : u.pathname;
+    return FORBIDDEN.test(path + u.search + u.hash);
   } catch {
     return true;
   }

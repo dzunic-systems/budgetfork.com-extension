@@ -36,6 +36,14 @@ function fakeDeps(over = {}) {
 test('forbidden URLs: checkout and payment, never the cart', () => {
   assert.equal(isForbiddenUrl('https://tienda.mercadona.es/checkout/delivery'), true);
   assert.equal(isForbiddenUrl('https://www.dia.es/compra-online/pago'), true);
+  // Magento: exactly the cart page under /checkout/ is allowed, nothing else there.
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/cart/'), false);
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/cart'), false);
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/'), true);
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/index/index/'), true);
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/cart/add/product/1/'), true);
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/cart/?next=checkout'), true);
+  assert.equal(isForbiddenUrl('https://www.unioncoop.ae/checkout/#payment'), true);
   assert.equal(isForbiddenUrl('https://x.ae/en/payment?x=1'), true);
   assert.equal(isForbiddenUrl('not a url'), true);
   assert.equal(isForbiddenUrl('https://tienda.mercadona.es/cart'), false);
