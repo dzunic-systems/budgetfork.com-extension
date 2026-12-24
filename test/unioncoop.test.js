@@ -81,3 +81,18 @@ test('addLine: weighed, bad id, signed out, 404', async () => {
   signedIn = false;
   assert.equal((await unioncoop.addLine(line())).authLost, true);
 });
+
+test('addLine: a cart section that lags the add is read again', async () => {
+  const realFetch = globalThis.fetch;
+  let stale = 1; // the first section read after the add still shows the old cart
+  let added = false;
+  globalThis.fetch = async (url, init) => {
+    if (url.startsWith('/checkout/cart/add/')) added = true;
+    if (added && url.startsWith('/customer/section/load/') && stale > 0) {
+      stale--;
+      return resp(200, { customer: { firstname: 'A' }, cart: { items: [] } });
+    }
+    return realFetch(url, init);
+  };
+  assert.deepEqual(await unioncoop.addLine(line()), { status: 'added' });
+});

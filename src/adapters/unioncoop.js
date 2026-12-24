@@ -91,8 +91,15 @@ export const unioncoop = {
     if (!r.ok && r.status !== 302) return { status: 'error', note: `add failed (${r.status})` };
     const reply = await r.json().catch(() => null);
 
-    const after = await section();
-    const now = qtyIn(after);
+    // The cart section can lag the add by a moment (the first full fill,
+    // 2026-12-24, reported an onion "not added" that was in the cart):
+    // read it again, up to 4 times a second apart, before deciding.
+    let now = null;
+    for (let i = 0; i < 4; i++) {
+      if (i > 0) await new Promise((res) => setTimeout(res, 1000));
+      now = qtyIn(await section().catch(() => null));
+      if (now !== null && now >= had + line.packs) break;
+    }
     if (now === null) return { status: 'error', note: 'could not read the cart after adding' };
     if (now <= had) {
       const msg = String(reply?.message ?? reply?.messages ?? '');
