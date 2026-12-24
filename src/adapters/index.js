@@ -4,9 +4,10 @@
 // carrefour-ae, lulu, kibsons) are added as plan A ships them.
 
 import { choithrams } from './choithrams.js';
+import { kibsons } from './kibsons.js';
 import { mercadona } from './mercadona.js';
 
-export const ADAPTERS = { [mercadona.store]: mercadona, [choithrams.store]: choithrams };
+export const ADAPTERS = { [mercadona.store]: mercadona, [choithrams.store]: choithrams, [kibsons.store]: kibsons };
 
 export function adapterFor(store) {
   return Object.prototype.hasOwnProperty.call(ADAPTERS, store) ? ADAPTERS[store] : null;

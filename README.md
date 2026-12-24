@@ -57,5 +57,6 @@ Web Store's id in the app's production config (`npm run zip` builds `dist/budget
 | Store | Adapter | Status |
 |---|---|---|
 | Mercadona | `src/adapters/mercadona.js` | **Verified live 2026-12-23**: add, add-on-top, unknown id, local copy refresh (shape in the file header) |
-| UAE stores | — | After feat/uae-store ships each store (slugs: spinneys, unioncoop, choithrams, carrefour-ae, lulu, kibsons) |
+| Kibsons | verified 2026-12-24 | One add call per pack; weighed lines by hand |
+| UAE stores | — | After feat/uae-store ships each store (slugs: spinneys, unioncoop, carrefour-ae, lulu) |
 | Dia, Carrefour ES, Condis | — | Handoff list in the app for now |
