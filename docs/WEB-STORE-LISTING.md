@@ -1,7 +1,9 @@
 # Chrome Web Store listing: BudgetFork Basket
 
 Everything to paste into the Chrome Web Store developer dashboard for the first (unlisted) upload.
-Built for the 4 Jan 2027 championship submission; target upload 27 Dec 2026.
+Written so no text names a store: the stores live only in the manifest's host_permissions, so each
+update that adds a store needs no listing or privacy change. Owner decision 2026-12-24: register and
+upload once all planned UAE stores are in.
 
 ## Owner steps (Claude can't do these)
 
@@ -48,7 +50,8 @@ Built for the 4 Jan 2027 championship submission; target upload 27 Dec 2026.
 > - It never reads or stores your store password. It uses the session you are already signed in with.
 > - It works only when you start it from BudgetFork, and only on the supported stores' websites.
 >
-> Supported stores: Mercadona (Spain) and Choithrams (UAE). More stores are being added.
+> It works on the supermarket websites BudgetFork supports for basket filling; BudgetFork shows
+> which ones when you approve a basket, and new stores arrive with extension updates.
 >
 > Requires a BudgetFork account: https://budgetfork.com
 
@@ -71,9 +74,10 @@ Built for the 4 Jan 2027 championship submission; target upload 27 Dec 2026.
 - `scripting`: runs the add-to-cart step inside the store's page, using the store's own cart API and
   the session the user is already signed in with.
 - `tabs`: opens the store's website in a tab and brings it to the cart when the fill ends.
-- Host permissions `https://tienda.mercadona.es/*` and `https://www.choithrams.com/*`: the only websites
-  the extension acts on, one per supported store. Each new store adds its own host here, and goes
-  through review again.
+- Host permissions: one per supported supermarket website (the list is `host_permissions` in the
+  manifest of the version under review), and no other site. The extension acts only on those
+  websites, and only when a fill was started from BudgetFork. Adding a store adds its host in an
+  update, which goes through review again; this text stays the same.
 - `externally_connectable` (`https://app.budgetfork.com/*`): only the BudgetFork web app can start a fill.
 
 **Remote code:** No. All code ships in the package; nothing is fetched and run.
@@ -108,7 +112,7 @@ Proposed text, to be inserted under "What is stored" and "Where it lives":
 > change. Stop a watch at any time; deleting your account deletes them.
 >
 > **Basket runs.** When you use the BudgetFork Basket browser extension, the basket you approved and
-> which items were added to your store cart. The extension itself stores nothing and never sees your
+> which items were added to your cart at the supermarket's website, whichever supported store it is. The extension itself stores nothing and never sees your
 > store password or payment details; you check out at the store.
 >
 > **AI processing.** To answer your messages, BudgetFork sends the conversation to an AI model provider
