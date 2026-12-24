@@ -20,7 +20,8 @@
     "tabs"
   ],
   "host_permissions": [
-    "https://tienda.mercadona.es/*"
+    "https://tienda.mercadona.es/*",
+    "https://www.choithrams.com/*"
   ],
   "externally_connectable": {
     "matches": [

@@ -48,7 +48,7 @@ Built for the 4 Jan 2027 championship submission; target upload 27 Dec 2026.
 > - It never reads or stores your store password. It uses the session you are already signed in with.
 > - It works only when you start it from BudgetFork, and only on the supported stores' websites.
 >
-> Supported stores: Mercadona (Spain). More stores (including the UAE) are being added.
+> Supported stores: Mercadona (Spain) and Choithrams (UAE). More stores are being added.
 >
 > Requires a BudgetFork account: https://budgetfork.com
 
@@ -71,8 +71,9 @@ Built for the 4 Jan 2027 championship submission; target upload 27 Dec 2026.
 - `scripting`: runs the add-to-cart step inside the store's page, using the store's own cart API and
   the session the user is already signed in with.
 - `tabs`: opens the store's website in a tab and brings it to the cart when the fill ends.
-- Host permission `https://tienda.mercadona.es/*`: the only website the extension acts on. Each new
-  store adds its own host here, and goes through review again.
+- Host permissions `https://tienda.mercadona.es/*` and `https://www.choithrams.com/*`: the only websites
+  the extension acts on, one per supported store. Each new store adds its own host here, and goes
+  through review again.
 - `externally_connectable` (`https://app.budgetfork.com/*`): only the BudgetFork web app can start a fill.
 
 **Remote code:** No. All code ships in the package; nothing is fetched and run.
