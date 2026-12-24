@@ -102,6 +102,12 @@ function chromeDeps(adapter, post, cancelled) {
     },
     ready: (tabId) => inPage(tabId, adapter.ready),
     addLine: (tabId, line) => inPage(tabId, adapter.addLine, [line]),
+    showCart: adapter.showCart
+      ? async (tabId) => {
+          await new Promise((r) => setTimeout(r, 1500)); // let the page's app mount
+          return inPage(tabId, adapter.showCart);
+        }
+      : undefined,
     async navigate(tabId, url) {
       await chrome.tabs.update(tabId, { url, active: true });
       await waitComplete(tabId);

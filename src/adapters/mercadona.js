@@ -26,7 +26,9 @@ export const mercadona = {
   verified: true,
   hosts: ['tienda.mercadona.es'],
   startUrl: 'https://tienda.mercadona.es/',
-  cartUrl: 'https://tienda.mercadona.es/cart',
+  // No cart page: the cart is a drawer on every page (/cart is a 404, seen in
+  // the first live fill 2026-12-24). End on the home page, then showCart().
+  cartUrl: 'https://tienda.mercadona.es/',
 
   /** In page: is a customer signed in? */
   ready: function ready() {
@@ -48,6 +50,14 @@ export const mercadona = {
     } catch (e) {
       return { signedIn: false, note: 'Could not read the Mercadona session.' };
     }
+  },
+
+  /** In page: open the cart drawer (Mercadona has no cart page). */
+  showCart: function showCart() {
+    const b = document.querySelector('[data-testid="cart-button"]');
+    if (!b) return false;
+    b.click();
+    return true;
   },
 
   /** In page: add line.packs of line.store_product_id to the cart. */
@@ -120,6 +130,12 @@ export const mercadona = {
       // (unknown id, not in this warehouse, unavailable) — seen live 2026-12-23.
       if (after && !got) return { status: 'not_found', note: 'Mercadona did not keep it in the cart (not sold in your area right now)' };
       const want = (existing ? existing.quantity : line.packs);
+      // Kept in the cart but not sellable now (live 2026-12-24: status
+      // "temporarily_unavailable", published false; the drawer says
+      // "Producto no disponible" and offers alternatives).
+      if (got?.product && (got.product.status || got.product.published === false)) {
+        return { status: 'out_of_stock', note: 'Mercadona marks it unavailable right now (see "Ver alternativas" in the cart)' };
+      }
       if (got && got.quantity < want) return { status: 'qty_limited', note: `only ${got.quantity} allowed` };
       return { status: 'added' };
     }

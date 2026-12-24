@@ -153,3 +153,14 @@ test('a basket for another store is refused', async () => {
   const out = await runFill({ ...basket, store: 'dia' }, deps);
   assert.match(out.error, /no adapter for dia/);
 });
+
+test('an adapter with a cart drawer gets showCart after the cart navigation', async () => {
+  const calls = [];
+  const { deps } = fakeDeps({
+    adapter: { ...adapter, showCart: () => true },
+    navigate: async () => calls.push('navigate'),
+    showCart: async () => calls.push('showCart'),
+  });
+  await runFill(basket, deps, { paceMs: 1 });
+  assert.deepEqual(calls, ['navigate', 'showCart']);
+});

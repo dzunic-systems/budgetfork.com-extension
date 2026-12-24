@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { ADAPTERS } from '../src/adapters/index.js';
 
 for (const a of Object.values(ADAPTERS)) {
-  for (const name of ['ready', 'addLine']) {
+  for (const name of ['ready', 'addLine', 'showCart'].filter((n) => a[n])) {
     test(`${a.store}.${name} runs after toString() (as executeScript sends it)`, () => {
       const src = a[name].toString();
       const fn = new Function(`return (${src});`)();

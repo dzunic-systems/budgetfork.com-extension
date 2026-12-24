@@ -98,3 +98,29 @@ test('addLine: a product Mercadona silently drops is reported not_found', async 
   const r = await mercadona.addLine({ store_product_id: '999999999', packs: 1 });
   assert.equal(r.status, 'not_found');
 });
+
+test('addLine: kept in the cart but unavailable is out_of_stock, not added', async () => {
+  globalThis.fetch = async (url, init = {}) => {
+    if ((init.method ?? 'GET') === 'GET') return resp(200, cart);
+    const sent = JSON.parse(init.body);
+    return resp(200, {
+      ...cart,
+      version: 4,
+      lines: sent.lines.map((l) => ({
+        quantity: l.quantity,
+        sources: l.sources,
+        product: { id: l.product_id, status: l.product_id === '7031' ? 'temporarily_unavailable' : null, published: l.product_id !== '7031' },
+      })),
+    });
+  };
+  assert.equal((await mercadona.addLine({ store_product_id: '7031', packs: 1 })).status, 'out_of_stock');
+  assert.equal((await mercadona.addLine({ store_product_id: '4040', packs: 1 })).status, 'added');
+});
+
+test('the run ends on a real page and opens the cart drawer', () => {
+  assert.equal(new URL(mercadona.cartUrl).pathname, '/');
+  let clicked = false;
+  globalThis.document = { querySelector: (q) => (q === '[data-testid="cart-button"]' ? { click: () => (clicked = true) } : null) };
+  assert.equal(mercadona.showCart(), true);
+  assert.equal(clicked, true);
+});

@@ -47,6 +47,7 @@ export function validateBasket(basket) {
  *   ready(tab)     → {signedIn, note?}  (runs adapter.ready in the page)
  *   addLine(tab, line) → {status, note?} (runs adapter.addLine in the page)
  *   navigate(tab, url)
+ *   showCart(tab)  (optional; runs adapter.showCart in the page)
  *   sleep(ms)
  *   post(msg)      sync: send a message to the web app's port
  *   cancelled()    sync: true once the user cancelled
@@ -107,6 +108,14 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
     const cartUrl = adapter.cartUrl;
     if (isForbiddenUrl(cartUrl)) return stop('adapter cart URL is not allowed');
     await deps.navigate(tab, cartUrl);
+    if (adapter.showCart && deps.showCart) {
+      // Stores whose cart is a drawer, not a page: open it. Best effort.
+      try {
+        await deps.showCart(tab);
+      } catch {
+        /* the user can open the cart themselves */
+      }
+    }
     deps.post({ type: 'done', lines, cart_url: cartUrl });
     return { lines, cartUrl };
   } catch (e) {
