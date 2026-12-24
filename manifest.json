@@ -23,7 +23,8 @@
     "https://tienda.mercadona.es/*",
     "https://www.choithrams.com/*",
     "https://www.kibsons.com/*",
-    "https://api.kibsons.com/*"
+    "https://api.kibsons.com/*",
+    "https://gcc.luluhypermarket.com/*"
   ],
   "externally_connectable": {
     "matches": [
