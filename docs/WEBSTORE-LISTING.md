@@ -1,7 +1,7 @@
 # Chrome Web Store submission: BudgetFork Basket
 
 Prepared 2026-12-25 for the first (**unlisted**) upload of `extension/`. Nothing has been uploaded:
-the owner registers, approves the privacy-policy wording, uploads the zip, and submits.
+the owner registers, uploads the zip, and submits.
 
 Two rules for this document:
 
@@ -18,11 +18,9 @@ Two rules for this document:
    Registration has a one-time fee and accepts the developer agreement there. Use the account that
    should own BudgetFork's listing.
 2. **Approve the privacy policy wording** in `client-web/src/components/PrivacyPage.svelte`
-   (drafted 2026-12-25; route `https://app.budgetfork.com/privacy`). The listing's privacy-policy URL
-   points there. The page is in the client-web `feat/webstore` branch and ships with the 27–28 Dec
-   deploy; it must be live **before** submitting the extension for review. The wording was not approved
-   by the owner in this session — review every sentence, especially "sends nothing to BudgetFork" and
-   "stores nothing", before publishing.
+   — **done 2026-12-25** (route `https://app.budgetfork.com/privacy`). The listing's privacy-policy URL
+   points there. The page ships with the 27–28 Dec
+   deploy; it must be live **before** submitting the extension for review.
 3. **Build and check the package:**
    `cd extension && npm test && scripts/build-webstore.sh` (or `npm run build:webstore`). It writes
    `dist/budgetfork-basket-<version>.zip`, with the version taken from `manifest.json`, the dev `key`
@@ -176,11 +174,12 @@ The extension collects and transmits **no** data to BudgetFork or anyone else. O
   used for creditworthiness or lending.
 - **Free-text explanation (if the form asks):** The extension reads the approved basket from the
   BudgetFork web app only when the user starts a fill, runs inside the supported store's page in the
-  user's own signed-in tab to add those lines, and sends nothing to any server. It stores nothing,
-  reads no passwords or cookies, never checks out, and returns only a local result report (BudgetFork
+  user's own signed-in tab to add those lines, and sends nothing outside that store's own site. Where a
+  store keeps its sign-in in a cookie or local storage, the extension reads it in the page for that
+  store's own cart calls. It never sees a password, keeps nothing of its own, never checks out, and returns only a local result report (BudgetFork
   product ids and line statuses, no personal data) to the BudgetFork tab that started the fill.
 
-**Privacy policy URL:** `https://app.budgetfork.com/privacy` (owner approval and deploy first — see
+**Privacy policy URL:** `https://app.budgetfork.com/privacy` (deploy first — see
 step 2 above).
 
 ## Test instructions for reviewers
@@ -223,7 +222,7 @@ this repository.
 > **Test without a store sign-in.** Sign out of the store (or use a store you are not signed in to),
 > open a basket card and click **Fill basket at …**. The extension opens the store tab and the
 > BudgetFork panel says to sign in to the store in that tab; it adds nothing, asks for no password
-> and stores nothing. You can cancel/close the tab.
+> and keeps nothing. You can cancel/close the tab.
 >
 > **What to verify in the package.** The manifest requests only `scripting`, `tabs` and the ten
 > store hostnames; there is no `storage`, `cookies`, `webRequest`, `history` or broad host permission;
@@ -231,18 +230,18 @@ this repository.
 > if the tab leaves the store. The service worker re-checks that the sender origin is
 > `https://app.budgetfork.com`.
 
-## Privacy policy page (owner approval required)
+## Privacy policy page (approved by the owner 2026-12-25)
 
 The policy for the app and extension is the client-web route **`https://app.budgetfork.com/privacy`**
 (`client-web/src/components/PrivacyPage.svelte`). It states: the extension reads only the approved
 basket from `app.budgetfork.com`; runs on the listed store sites in the user's own signed-in tab;
 sends nothing to BudgetFork's servers or anyone else (the only messages go to the BudgetFork tab that
-started the fill); never checks out or pays; and stores nothing. The owner must approve the drafted
-wording before the page and extension listing go live.
+started the fill); reads a store's own sign-in only for that store's cart; never checks out or pays;
+and keeps nothing of its own.
 
 ## Pre-submission checklist
 
-- [ ] Owner approved `PrivacyPage.svelte` wording and `https://app.budgetfork.com/privacy` is live
+- [ ] Wording approved (2026-12-25) and `https://app.budgetfork.com/privacy` is live
 - [ ] `cd extension && npm test` passes
 - [ ] `scripts/build-webstore.sh` produced `dist/budgetfork-basket-<version>.zip`; `manifest.json`
       inside has no `key`, no localhost origin, and the same version as the source manifest

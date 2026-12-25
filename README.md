@@ -4,7 +4,9 @@ Fills the user's **own** supermarket cart with a basket they approved in BudgetF
 cart page. The user checks out and pays at the store. Design: `api/docs/BASKET-FILL-PLAN.md` §5.
 
 - Talks only to the BudgetFork web app (`externally_connectable`, origin re-checked in `src/background.js`).
-- Never calls the BudgetFork API, stores nothing, reads no cookies or passwords, sends nothing anywhere.
+- Never calls the BudgetFork API, never sees a password, keeps nothing of its own, and sends nothing outside the
+  store's own site. Some stores keep the session in a cookie or local storage: the adapter reads it there, for that
+  store's own cart calls (Carrefour, Union Coop), and at Mercadona updates the page's own cart copy.
 - Store calls run **inside the store tab** with the page's own session (`chrome.scripting`, world `MAIN`).
 - Navigation to checkout or payment pages is refused (`src/core.js` `isForbiddenUrl`), and a run stops if the
   tab leaves the store.

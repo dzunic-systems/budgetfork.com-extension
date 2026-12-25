@@ -3,8 +3,8 @@
 // Only the BudgetFork web app can talk to it (manifest externally_connectable,
 // re-checked here by origin). It answers "hello" with its store adapters, and
 // on a "basket-fill" port fills ONE approved store basket in the user's own
-// store tab, reporting each line back. It stores nothing, reads no cookies,
-// sends nothing to any server, and stops at the store's cart page.
+// store tab, reporting each line back. It keeps nothing of its own,
+// sends nothing outside the store's site, and stops at the store's cart page.
 
 import { adapterFor, ADAPTERS } from './adapters/index.js';
 import { runFill } from './core.js';
