@@ -64,4 +64,4 @@ Web Store's id in the app's production config (`npm run zip` builds `dist/budget
 | UAE stores | — | After feat/uae-store ships each store (slug: carrefour-ae) |
 | Dia | verified 2026-12-25 | cart service PUT sets the quantity (current quantity read first, owner's units kept); 206 = unavailable / stock cap |
 | Condis | verified 2026-12-25 | Next server actions (addToCart adds; ids read from the page scripts at run time); cart is a header drawer |
-| Carrefour ES | — | Handoff list in the app for now |
+| Carrefour ES | verified 2026-12-25 | one-cart POST adds (answers result_quantity); sku read from the product page's schema.org JSON (we store the R-id) |
