@@ -60,6 +60,7 @@ export const unioncoop = {
     let add = line.packs;
     if (line.by_weight) {
       if (line.pack_unit !== 'g' && line.pack_unit !== 'kg') return { status: 'not_supported', note: 'sold by weight: add it by hand' };
+      if (!(line.buy_qty > 0)) return { status: 'not_supported', note: 'sold by weight: add it by hand' };
       const grams = line.pack_unit === 'kg' ? line.buy_qty * 1000 : line.buy_qty;
       add = Math.max(1, Math.ceil(grams / 100 - 1e-9)) / 10;
     }

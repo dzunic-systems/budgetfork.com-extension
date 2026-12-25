@@ -55,7 +55,10 @@ test('validateBasket rejects malformed baskets', () => {
   assert.match(validateBasket({ store: 'x', lines: [] }), /no lines/);
   assert.match(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', packs: 0 }] }), /pack count/);
   assert.match(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', packs: 99 }] }), /pack count/);
-  assert.match(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', by_weight: true }] }), /weight/);
+  // A weighed line with no weight is the adapter's "add by hand", not a refusal.
+  assert.equal(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', by_weight: true }] }), null);
+  assert.match(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', by_weight: true, buy_qty: -5 }] }), /weight/);
+  assert.match(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', by_weight: true, buy_qty: 'x' }] }), /weight/);
   assert.equal(validateBasket({ store: 'x', lines: [{ store_product_id: 'a', by_weight: true, buy_qty: 450 }] }), null);
   assert.match(validateBasket({ lines: [{}] }), /no store/);
 });

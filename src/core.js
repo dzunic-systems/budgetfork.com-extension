@@ -39,7 +39,10 @@ export function validateBasket(basket) {
   for (const l of basket.lines) {
     if (!l || typeof l.store_product_id !== 'string' || !l.store_product_id) return 'a line has no store product id';
     if (!l.by_weight && !(Number.isInteger(l.packs) && l.packs >= 1 && l.packs <= 50)) return `bad pack count for ${l.store_product_id}`;
-    if (l.by_weight && !(typeof l.buy_qty === 'number' && l.buy_qty > 0 && l.buy_qty <= 20000)) return `bad weight for ${l.store_product_id}`;
+    // A weighed line without a usable weight is left to the adapter ("add it by
+    // hand"), never a reason to refuse the whole basket (2026-12-25: a 0 g
+    // garlic line stopped a Union Coop fill before it started).
+    if (l.by_weight && l.buy_qty != null && !(typeof l.buy_qty === 'number' && l.buy_qty >= 0 && l.buy_qty <= 20000)) return `bad weight for ${l.store_product_id}`;
   }
   return null;
 }
