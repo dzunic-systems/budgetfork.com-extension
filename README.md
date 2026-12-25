@@ -63,4 +63,5 @@ Web Store's id in the app's production config (`npm run zip` builds `dist/budget
 | Spinneys | verified 2026-12-25 | web-api add (one per call, answers before/after quantity); basket is a header drawer; UAE IP only |
 | UAE stores | — | After feat/uae-store ships each store (slug: carrefour-ae) |
 | Dia | verified 2026-12-25 | cart service PUT sets the quantity (current quantity read first, owner's units kept); 206 = unavailable / stock cap |
-| Carrefour ES, Condis | — | Handoff list in the app for now |
+| Condis | verified 2026-12-25 | Next server actions (addToCart adds; ids read from the page scripts at run time); cart is a header drawer |
+| Carrefour ES | — | Handoff list in the app for now |

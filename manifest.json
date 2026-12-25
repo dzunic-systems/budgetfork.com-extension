@@ -27,7 +27,8 @@
     "https://gcc.luluhypermarket.com/*",
     "https://www.unioncoop.ae/*",
     "https://www.spinneys.com/*",
-    "https://www.dia.es/*"
+    "https://www.dia.es/*",
+    "https://compraonline.condis.es/*"
   ],
   "externally_connectable": {
     "matches": [
