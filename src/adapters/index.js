@@ -7,9 +7,10 @@ import { choithrams } from './choithrams.js';
 import { kibsons } from './kibsons.js';
 import { lulu } from './lulu.js';
 import { mercadona } from './mercadona.js';
+import { spinneys } from './spinneys.js';
 import { unioncoop } from './unioncoop.js';
 
-export const ADAPTERS = { [mercadona.store]: mercadona, [choithrams.store]: choithrams, [kibsons.store]: kibsons, [lulu.store]: lulu, [unioncoop.store]: unioncoop };
+export const ADAPTERS = { [mercadona.store]: mercadona, [choithrams.store]: choithrams, [kibsons.store]: kibsons, [lulu.store]: lulu, [unioncoop.store]: unioncoop, [spinneys.store]: spinneys };
 
 export function adapterFor(store) {
   return Object.prototype.hasOwnProperty.call(ADAPTERS, store) ? ADAPTERS[store] : null;

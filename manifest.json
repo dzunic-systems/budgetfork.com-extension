@@ -25,7 +25,8 @@
     "https://www.kibsons.com/*",
     "https://api.kibsons.com/*",
     "https://gcc.luluhypermarket.com/*",
-    "https://www.unioncoop.ae/*"
+    "https://www.unioncoop.ae/*",
+    "https://www.spinneys.com/*"
   ],
   "externally_connectable": {
     "matches": [

@@ -60,5 +60,6 @@ Web Store's id in the app's production config (`npm run zip` builds `dist/budget
 | Kibsons | verified 2026-12-24 | One add call per pack; weighed lines by hand |
 | Lulu | verified 2026-12-24 | pk read from the product page (store_url); one add per line |
 | Union Coop | verified 2026-12-24 | Magento form add (product id + form_key); UAE IP only; weighed lines by hand |
-| UAE stores | — | After feat/uae-store ships each store (slugs: spinneys, carrefour-ae) |
+| Spinneys | verified 2026-12-25 | web-api add (one per call, answers before/after quantity); basket is a header drawer; UAE IP only |
+| UAE stores | — | After feat/uae-store ships each store (slug: carrefour-ae) |
 | Dia, Carrefour ES, Condis | — | Handoff list in the app for now |
