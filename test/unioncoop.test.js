@@ -74,7 +74,7 @@ test('addLine: nothing kept → not_found; fewer kept → qty_limited', async ()
 });
 
 test('addLine: weighed, bad id, signed out, 404', async () => {
-  assert.equal((await unioncoop.addLine(line({ by_weight: true }))).status, 'not_supported');
+  assert.equal((await unioncoop.addLine(line({ by_weight: true, pack_unit: 'ud', buy_qty: 3 }))).status, 'not_supported');
   assert.equal((await unioncoop.addLine(line({ store_product_id: 'abc' }))).status, 'not_found');
   addStatus = 404;
   assert.equal((await unioncoop.addLine(line())).status, 'not_found');
@@ -95,4 +95,15 @@ test('addLine: a cart section that lags the add is read again', async () => {
     return realFetch(url, init);
   };
   assert.deepEqual(await unioncoop.addLine(line()), { status: 'added' });
+});
+
+test('addLine: a loose line is added by weight in kg, rounded up to 100 g', async () => {
+  const w = { store_product_id: '6066', packs: 0, by_weight: true, pack_unit: 'g', buy_qty: 230 };
+  assert.deepEqual(await unioncoop.addLine(w), { status: 'added' });
+  const add = calls.find((c) => c.url.startsWith('/checkout/cart/add/'));
+  assert.equal(new URLSearchParams(add.init.body).get('qty'), '0.3');
+  assert.equal(cart[0].qty, 0.3);
+  calls = [];
+  assert.deepEqual(await unioncoop.addLine({ ...w, buy_qty: 15 }), { status: 'added' });
+  assert.equal(new URLSearchParams(calls.find((c) => c.url.startsWith('/checkout/cart/add/')).init.body).get('qty'), '0.1');
 });

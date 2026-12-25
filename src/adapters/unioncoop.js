@@ -54,7 +54,15 @@ export const unioncoop = {
 
   /** In page: add line.packs of line.store_product_id to the cart. */
   addLine: async function addLine(line) {
-    if (line.by_weight) return { status: 'not_supported', note: 'sold by weight: add it by hand' };
+    // Loose items (the scraper's "sold by weight": a "/100g" step on the
+    // card) take a weight in kg, 0.1 steps (checked live 2026-12-24:
+    // qty 0.1 = AED 1.10 for "AED 1.10 /100g"). buy_qty is in grams.
+    let add = line.packs;
+    if (line.by_weight) {
+      if (line.pack_unit !== 'g' && line.pack_unit !== 'kg') return { status: 'not_supported', note: 'sold by weight: add it by hand' };
+      const grams = line.pack_unit === 'kg' ? line.buy_qty * 1000 : line.buy_qty;
+      add = Math.max(1, Math.ceil(grams / 100 - 1e-9)) / 10;
+    }
     const id = String(line.store_product_id).trim();
     if (!/^\d+$/.test(id)) return { status: 'not_found', note: 'no Union Coop product id' };
 
@@ -80,7 +88,7 @@ export const unioncoop = {
     const formKey = m ? decodeURIComponent(m[1]) : globalThis.document?.querySelector?.('input[name="form_key"]')?.value;
     if (!formKey) return { status: 'error', note: 'no form key on the page: reload unioncoop.ae' };
 
-    const body = new URLSearchParams({ product: id, qty: String(line.packs), form_key: formKey });
+    const body = new URLSearchParams({ product: id, qty: String(add), form_key: formKey });
     const r = await fetch(`/checkout/cart/add/product/${id}/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
@@ -98,7 +106,7 @@ export const unioncoop = {
     for (let i = 0; i < 4; i++) {
       if (i > 0) await new Promise((res) => setTimeout(res, 1000));
       now = qtyIn(await section().catch(() => null));
-      if (now !== null && now >= had + line.packs) break;
+      if (now !== null && now >= had + add - 1e-6) break;
     }
     if (now === null) return { status: 'error', note: 'could not read the cart after adding' };
     if (now <= had) {
@@ -106,7 +114,7 @@ export const unioncoop = {
       if (/stock|available/i.test(msg)) return { status: 'out_of_stock', note: 'out of stock at Union Coop' };
       return { status: 'not_found', note: 'Union Coop did not keep it in the cart' };
     }
-    if (now < had + line.packs) return { status: 'qty_limited', note: `only ${now - had} added` };
+    if (now < had + add - 1e-6) return { status: 'qty_limited', note: `only ${+(now - had).toFixed(3)} added` };
     return { status: 'added' };
   },
 };
