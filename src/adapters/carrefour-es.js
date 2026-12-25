@@ -60,6 +60,11 @@ export const carrefourEs = {
     try {
       const r = await fetch(path, { credentials: 'include' });
       if (r.status === 404 || r.status === 410) return { status: 'not_found', note: 'no longer on Carrefour' };
+      // A product that is gone (or not sold to this postcode) redirects to its category page,
+      // which lists OTHER products: never take a sku from there.
+      if (r.redirected && !new URL(r.url).pathname.endsWith(`/R-${rid}/p`)) {
+        return { status: 'not_found', note: 'no longer sold at Carrefour for this postcode' };
+      }
       const t = await r.text();
       const m = t.match(/"@type"\s*:\s*"Product"[\s\S]{0,1500}?"sku"\s*:\s*"(\d{4,})"/);
       sku = m ? m[1] : null;

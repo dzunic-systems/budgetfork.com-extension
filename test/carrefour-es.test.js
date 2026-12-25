@@ -74,3 +74,17 @@ test('addLine: weighed, bad id, no XSRF cookie', async () => {
   globalThis.document.cookie = 'a=1';
   assert.equal((await carrefourEs.addLine(line())).authLost, true);
 });
+
+test('addLine: a gone product redirects to its category → not_found, nothing added', async () => {
+  const inner = globalThis.fetch;
+  let to = 'https://www.carrefour.es/supermercado/frescos/hierbas/cat1/c';
+  globalThis.fetch = async (url, init) => {
+    if (!/\/p$/.test(url)) return inner(url, init);
+    return { status: 200, ok: true, redirected: true, url: to, text: async () => page('2349550000') };
+  };
+  assert.equal((await carrefourEs.addLine(line())).status, 'not_found');
+  assert.deepEqual(cart, {});
+  // A redirect to the same product under a new name is still that product.
+  to = 'https://www.carrefour.es/supermercado/sal-fina/R-521005130/p';
+  assert.equal((await carrefourEs.addLine(line())).status, 'added');
+});
