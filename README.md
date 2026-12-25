@@ -41,8 +41,12 @@ Line statuses: `added`, `not_found`, `out_of_stock`, `qty_limited`, `not_support
 3. Use a **dedicated Chrome profile** for store test accounts. Sign in to the store yourself; the extension
    never sees a password.
 
-Before a Chrome Web Store upload, remove `http://localhost:5173/*` from `externally_connectable` and use the
-Web Store's id in the app's production config (`npm run zip` builds `dist/budgetfork-basket-<version>.zip`).
+Before a Chrome Web Store upload, build the production zip with `scripts/build-webstore.sh`
+(`npm run build:webstore`): it removes the dev `key` and localhost from `externally_connectable`, takes the
+version from `manifest.json`, ships only `manifest.json` + `src/` + `icons/` (never `test/` or
+`node_modules/`), and writes `dist/budgetfork-basket-<version>.zip`. After the Web Store assigns its own
+extension id, put it in the app's production `VITE_BASKET_EXTENSION_ID` and rebuild the client. The listing
+copy and reviewer steps are in `docs/WEBSTORE-LISTING.md`.
 
 ## Adapter discovery (do once per store, with the owner signed in)
 
@@ -58,10 +62,10 @@ Web Store's id in the app's production config (`npm run zip` builds `dist/budget
 |---|---|---|
 | Mercadona | `src/adapters/mercadona.js` | **Verified live 2026-12-23**: add, add-on-top, unknown id, local copy refresh (shape in the file header) |
 | Kibsons | verified 2026-12-24 | One add call per pack; weighed lines by hand |
-| Lulu | verified 2026-12-24 | pk read from the product page (store_url); one add per line |
-| Union Coop | verified 2026-12-24 | Magento form add (product id + form_key); UAE IP only; weighed lines by hand |
-| Spinneys | verified 2026-12-25 | web-api add (one per call, answers before/after quantity); basket is a header drawer; UAE IP only |
-| UAE stores | — | After feat/uae-store ships each store (slug: carrefour-ae) |
+| Lulu | verified 2026-12-24 | pk read from the product page (store_url); one add per line; weighed lines by hand |
+| Union Coop | verified 2026-12-24 | Magento form add (product id + form_key); loose lines added by weight in kg, rounded up to 100 g; UAE IP only; cart page `/checkout/cart/` |
+| Spinneys | verified 2026-12-25 | web-api add (one per call, answers before/after quantity); basket is a header drawer; weighed lines by hand; UAE IP only |
+| Carrefour UAE (`carrefour-ae`) | — | Handoff list in the app for now |
 | Dia | verified 2026-12-25 | cart service PUT sets the quantity (current quantity read first, owner's units kept); 206 = unavailable / stock cap |
 | Condis | verified 2026-12-25 | Next server actions (addToCart adds; ids read from the page scripts at run time); cart is a header drawer |
 | Carrefour ES | verified 2026-12-25 | one-cart POST adds (answers result_quantity); sku read from the product page's schema.org JSON (we store the R-id) |

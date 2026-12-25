@@ -6,6 +6,7 @@
   "description": "BudgetFork Basket: fills the user's own store cart with an approved basket, stops at the cart.",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "zip": "node scripts/zip.mjs"
+    "zip": "node scripts/zip.mjs",
+    "build:webstore": "bash scripts/build-webstore.sh"
   }
 }
