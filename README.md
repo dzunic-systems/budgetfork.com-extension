@@ -43,6 +43,11 @@ Line statuses: `added`, `not_found`, `out_of_stock`, `qty_limited`, `not_support
 3. Use a **dedicated Chrome profile** for store test accounts. Sign in to the store yourself; the extension
    never sees a password.
 
+**Install without the Web Store** (jury, testers): `https://app.budgetfork.com/extension` offers a zip with the
+steps. `npm run build:manual` builds it: the production manifest plus `key`, so the id is always
+`imegelgempnhjgpkdmcbdlcopgmiifmk`. `api/deploy/ship.sh` packs it from the committed `main` and builds the web
+app with both ids (Web Store and manual).
+
 Before a Chrome Web Store upload, build the production zip with `scripts/build-webstore.sh`
 (`npm run build:webstore`): it removes the dev `key` and localhost from `externally_connectable`, takes the
 version from `manifest.json`, ships only `manifest.json` + `src/` + `icons/` (never `test/` or

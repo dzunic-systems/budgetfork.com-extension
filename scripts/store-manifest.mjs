@@ -1,3 +1,12 @@
+// manualManifest is the same production manifest for people who install the
+// download from https://app.budgetfork.com/extension by hand (Load unpacked):
+// it keeps the "key", so the id is the same on every computer and the web app
+// can find it.
+export function manualManifest(dev) {
+  if (!dev.key) throw new Error('manual manifest: the dev manifest has no key, so the id would differ per computer');
+  return { ...storeManifest(dev), key: dev.key };
+}
+
 // storeManifest turns the dev manifest into the one uploaded to the Chrome
 // Web Store (see zip.mjs). Pure, so test/store-manifest.test.js covers it.
 export function storeManifest(dev) {
