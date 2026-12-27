@@ -12,6 +12,9 @@ Two rules for this document:
   each host because Google asks about each host individually; that text is not shown on the public
   listing.
 
+**Web Store item id (draft saved 2026-12-27): `pndaloekjeddkjnklfbddhpllbfpgfdp`.** The production client must be
+built with it BEFORE submitting for review, or the reviewer sees no Fill button.
+
 ## Owner steps (Claude cannot do these)
 
 1. **Register** a Chrome Web Store developer account at <https://chrome.google.com/webstore/devconsole>.
@@ -30,10 +33,10 @@ Two rules for this document:
 4. **Upload:** Developer Dashboard → Items → **New item** → upload the zip. Fill in the tabs from the
    sections below. Set **Visibility: Unlisted**. Submit for review. Reviews usually take a few days to
    about a week, longer over the holidays — upload by **27 Dec** (with the 27–28 Dec deploy window).
-5. **After approval:** the Web Store assigns a **new extension id** (not the dev id
-   `imegelgempnhjgpkdmcbdlcopgmiifmk`). Put it in the production client build as
-   `VITE_BASKET_EXTENSION_ID=<new id>` and the listing link as
-   `VITE_BASKET_EXTENSION_URL=https://chromewebstore.google.com/detail/<new id>`, then rebuild and
+5. **Before review** the production client build needs
+   `VITE_BASKET_EXTENSION_ID=pndaloekjeddkjnklfbddhpllbfpgfdp` (the Web Store id, not the dev id
+   `imegelgempnhjgpkdmcbdlcopgmiifmk`). **After approval** add the listing link as
+   `VITE_BASKET_EXTENSION_URL=https://chromewebstore.google.com/detail/pndaloekjeddkjnklfbddhpllbfpgfdp`, then rebuild and
    redeploy the client (`docs/DEPLOY-RUNBOOK.md` §5 and §15). The store build accepts only
    `https://app.budgetfork.com` in `externally_connectable`; if production is served from another
    origin, change `manifest.json` first and rebuild.
@@ -98,6 +101,11 @@ Do not upload screenshots that show a store's checkout, "Place order" or payment
 data. Store names and logos inside the store's own page are fine; the listing copy itself names none.
 
 ## Privacy practices tab
+
+The dashboard has **one** field for all host permissions (max 1,000 characters). Use this there; the per-host
+lines below are the detail behind it:
+
+> The extension fills the user's own cart on the supermarket they chose in BudgetFork, so it needs access to exactly these supported store sites: tienda.mercadona.es, www.dia.es, compraonline.condis.es, www.carrefour.es, www.choithrams.com, www.kibsons.com (and api.kibsons.com, the cart API its own pages call), gcc.luluhypermarket.com, www.unioncoop.ae, www.spinneys.com. On the one store being filled it checks that the user is signed in, adds the approved products through that store's own cart, reads the cart back to report each line, and stops at the cart. It runs only after the user clicks Fill basket in BudgetFork, never opens checkout or payment, and accesses no other sites.
 
 ### Single purpose
 
@@ -164,10 +172,12 @@ again.
 The extension collects and transmits **no** data to BudgetFork or anyone else. On the privacy-practices
 "Data usage" form:
 
-- Tick **none** of the data categories (no collection, no transmission): personally identifiable
-  information — **No**; health information — **No**; financial and payment information — **No**;
-  authentication information — **No**; personal communications — **No**; location — **No**; web
-  history — **No**; user activity — **No**; website content — **No**.
+- Tick **Authentication information** (it reads the store session token in the store's page and sends it back
+  to that same store with each cart request) and **Website content** (it reads the store's cart and returns the
+  per-line result to the BudgetFork tab). Decided 2026-12-27: declaring both matches the privacy page's "What the
+  extension reads"; ticking nothing would contradict it.
+- Leave the others unticked: personally identifiable information, health, financial and payment, personal
+  communications, location, web history, user activity.
 - **Remote code:** No. All code ships in the package; nothing is fetched or eval'd and no remote script
   is loaded.
 - **Certification:** tick all three — not sold to third parties; not used for unrelated purposes; not
