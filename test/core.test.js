@@ -81,7 +81,25 @@ test('not signed in: asks, waits, then continues', async () => {
   const out = await runFill(basket, deps, { paceMs: 1, signinPollMs: 10 });
   assert.equal(posted[0].type, 'needs_signin');
   assert.equal(out.lines.length, 2);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4); // two "yes" in a row: signing in reloads the page
+});
+
+test('signing in through pages that cannot be read: keeps waiting, with a notice in the store tab', async () => {
+  const answers = [false, 'throw', true, 'throw', true, true];
+  const notices = [];
+  const { deps } = fakeDeps({
+    ready: async () => {
+      const a = answers.shift();
+      if (a === 'throw') throw new Error('Cannot access contents of the page');
+      return { signedIn: a, note: 'Sign in to x in this tab.' };
+    },
+    notify: async (_tab, text) => notices.push(text),
+  });
+  const out = await runFill(basket, deps, { paceMs: 1, signinPollMs: 1 });
+  assert.equal(out.error, undefined);
+  assert.equal(out.lines.length, 2);
+  assert.match(notices[0], /^Sign in to x in this tab\. Your basket/);
+  assert.equal(notices.at(-1), '');
 });
 
 test('never signed in: stops with an error after the timeout, adds nothing', async () => {

@@ -7,6 +7,8 @@
 //   add       POST /cloud-api/one-cart-api/v1/carts/current/items/<sku>
 //             ?quantity=N&site=food&added_from=product&product_id=<R-id>
 //             (form content type, header X-XSRF-TOKEN = the XSRF-TOKEN cookie)
+//             The cookie is often absent (after clearing the browser, even when
+//             signed in) and the add works without it: checked live 2026-12-28.
 //             ADDS N and answers {"result_quantity": <new line quantity>}
 //             (2 → +1 → 3 → +2 → 5). Anything it refuses (unknown sku, our
 //             R-id in place of the sku) answers {} with status 200.
@@ -75,13 +77,12 @@ export const carrefourEs = {
 
     const xsrf = (globalThis.document?.cookie ?? '').split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
     const token = xsrf ? decodeURIComponent(xsrf.slice('XSRF-TOKEN='.length)) : '';
-    if (!token) return { status: 'error', note: 'no session token: reload carrefour.es', authLost: true };
 
     const qs = new URLSearchParams({ quantity: String(line.packs), site: 'food', added_from: 'product', product_id: rid }).toString();
     const r = await fetch(`/cloud-api/one-cart-api/v1/carts/current/items/${sku}?${qs}`, {
       method: 'POST',
       credentials: 'include',
-      headers: { Accept: 'application/json, text/plain, */*', 'Content-Type': 'application/x-www-form-urlencoded', 'X-XSRF-TOKEN': token },
+      headers: { Accept: 'application/json, text/plain, */*', 'Content-Type': 'application/x-www-form-urlencoded', ...(token ? { 'X-XSRF-TOKEN': token } : {}) },
     });
     if (r.status === 401 || r.status === 403) return { status: 'error', note: 'signed out', authLost: true };
     if (!r.ok) return { status: 'error', note: `add failed (${r.status})` };

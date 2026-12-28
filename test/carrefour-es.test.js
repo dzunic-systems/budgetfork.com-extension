@@ -26,7 +26,7 @@ beforeEach(() => {
     }
     const m = /^\/cloud-api\/one-cart-api\/v1\/carts\/current\/items\/(\d+)\?(.*)$/.exec(url);
     if (m && init.method === 'POST') {
-      assert.equal(init.headers['X-XSRF-TOKEN'], 'tok=1');
+      if (document.cookie.includes('XSRF')) assert.equal(init.headers['X-XSRF-TOKEN'], 'tok=1');
       const q = new URLSearchParams(m[2]);
       if (!Object.values(SKUS).includes(m[1])) return { status: 200, ok: true, json: async () => ({}) };
       cart[m[1]] = Math.min(cap, (cart[m[1]] ?? 0) + Number(q.get('quantity')));
@@ -68,11 +68,12 @@ test('addLine: gone page → not_found; cap → qty_limited / out_of_stock', asy
   assert.equal((await carrefourEs.addLine(line())).status, 'not_found');
 });
 
-test('addLine: weighed, bad id, no XSRF cookie', async () => {
+test('addLine: weighed, bad id; no XSRF cookie still adds', async () => {
   assert.equal((await carrefourEs.addLine(line({ by_weight: true }))).status, 'not_supported');
   assert.equal((await carrefourEs.addLine(line({ store_product_id: 'a b' }))).status, 'not_found');
   globalThis.document.cookie = 'a=1';
-  assert.equal((await carrefourEs.addLine(line())).authLost, true);
+  assert.deepEqual(await carrefourEs.addLine(line()), { status: 'added' });
+  assert.equal('X-XSRF-TOKEN' in calls.at(-1).init.headers, false);
 });
 
 test('addLine: a gone product redirects to its category → not_found, nothing added', async () => {

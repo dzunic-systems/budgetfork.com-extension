@@ -7,7 +7,8 @@
 // sends nothing outside the store's site, and stops at the store's cart page.
 
 import { adapterFor, ADAPTERS } from './adapters/index.js';
-import { runFill } from './core.js';
+import { runFill, signinNotice } from './core.js';
+import { showNotice } from './notice.js';
 
 const VERSION = chrome.runtime.getManifest().version;
 
@@ -28,7 +29,22 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
       version: VERSION,
       adapters: all.map((a) => a.store),
       unverified: all.filter((a) => !a.verified).map((a) => a.store),
+      signinCheck: true,
     });
+    return false;
+  }
+  // Before a fill: is the user signed in there? Opens the store in a background
+  // tab when none is open (a store's sign-in can only be read in its own page).
+  // "signin-open" brings that tab to the front, with a notice saying why.
+  if (msg?.type === 'signin-check' || msg?.type === 'signin-open') {
+    const adapter = adapterFor(msg.store);
+    if (!adapter || running) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    const work = msg.type === 'signin-check' ? checkSignin(adapter) : openSignin(adapter);
+    work.then(sendResponse, () => sendResponse({ ok: false }));
+    return true; // answered later
   }
   return false;
 });
@@ -75,28 +91,50 @@ chrome.runtime.onConnectExternal.addListener((port) => {
   });
 });
 
+async function checkSignin(adapter) {
+  const tabId = await storeTab(adapter, false);
+  const r = await inPage(tabId, adapter.ready);
+  return { ok: true, signedIn: r.signedIn === true, note: r.note };
+}
+
+async function openSignin(adapter) {
+  const tabId = await storeTab(adapter, true);
+  const { windowId } = await chrome.tabs.get(tabId);
+  await chrome.windows.update(windowId, { focused: true });
+  const r = await inPage(tabId, adapter.ready).catch(() => ({ signedIn: false }));
+  if (!r.signedIn) await notify(tabId, signinNotice(r.note, 'Then go back to BudgetFork to fill your basket.')).catch(() => {});
+  return { ok: true, signedIn: r.signedIn === true, note: r.note };
+}
+
+/** The store's tab: the one already open, or a new one. Focused when active. */
+async function storeTab(adapter, active) {
+  const existing = await chrome.tabs.query({ url: adapter.hosts.map((h) => `https://${h}/*`) });
+  const tab = existing[0] ?? (await chrome.tabs.create({ url: adapter.startUrl, active }));
+  if (active) await chrome.tabs.update(tab.id, { active: true });
+  await waitComplete(tab.id);
+  return tab.id;
+}
+
+// A page function that cannot run (syntax, CSP, tab gone) comes back with no
+// result: that is an error, never "not signed in".
+async function inPage(tabId, func, args = []) {
+  const [res] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func, args });
+  if (res?.error) throw new Error(`store page script failed: ${res.error.message ?? res.error}`);
+  if (res?.result === undefined || res?.result === null) throw new Error('store page script did not run');
+  return res.result;
+}
+
+const notify = (tabId, text) => chrome.scripting.executeScript({ target: { tabId }, func: showNotice, args: [text] });
+
 function chromeDeps(adapter, post, cancelled) {
-  // A page function that cannot run (syntax, CSP, tab gone) comes back with no
-  // result: that is an error, never "not signed in".
-  const inPage = async (tabId, func, args = []) => {
-    const [res] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func, args });
-    if (res?.error) throw new Error(`store page script failed: ${res.error.message ?? res.error}`);
-    if (res?.result === undefined || res?.result === null) throw new Error('store page script did not run');
-    return res.result;
-  };
   return {
     adapter,
     post,
     cancelled,
     now: () => Date.now(),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-    async openStoreTab() {
-      const existing = await chrome.tabs.query({ url: adapter.hosts.map((h) => `https://${h}/*`) });
-      const tab = existing[0] ?? (await chrome.tabs.create({ url: adapter.startUrl, active: true }));
-      await chrome.tabs.update(tab.id, { active: true });
-      await waitComplete(tab.id);
-      return tab.id;
-    },
+    openStoreTab: () => storeTab(adapter, true),
+    notify,
     async tabUrl(tabId) {
       return (await chrome.tabs.get(tabId)).url ?? '';
     },

@@ -25,6 +25,8 @@ cart page. The user checks out and pays at the store. Design: `api/docs/BASKET-F
 
 ```
 sendMessage {type:"hello"} → {ok, version, adapters:[slugs], unverified:[slugs]}
+sendMessage {type:"signin-check", store} → {ok, signedIn, note?}   opens the store in a background tab if needed
+sendMessage {type:"signin-open", store}  → same, and shows that tab with a notice
 connect "basket-fill", post {type:"fill", run_id, basket}
   ← {type:"progress", line:{store_product_id, status, note?}}   per line
   ← {type:"needs_signin", store, note?}                          user signs in in the store tab

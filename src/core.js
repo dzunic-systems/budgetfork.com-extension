@@ -50,6 +50,11 @@ export function validateBasket(basket) {
 /** Chrome's words for a tab that no longer exists: nothing ran in it. */
 const isTabGone = (e) => /no tab with id/i.test(String(e?.message ?? e));
 
+/** The notice shown in the store tab while the user has to sign in there. */
+export function signinNotice(note, then) {
+  return `${String(note || 'Sign in to this store in this tab.').slice(0, 160)} ${then}`;
+}
+
 /** How often a run reopens the store tab before it takes the hint and stops. */
 const MAX_REOPENS = 2;
 
@@ -63,6 +68,7 @@ const MAX_REOPENS = 2;
  *   addLine(tab, line) → {status, note?} (runs adapter.addLine in the page)
  *   navigate(tab, url)
  *   showCart(tab)  (optional; runs adapter.showCart in the page)
+ *   notify(tab, text) (optional; shows a notice in the store tab, '' removes it)
  *   sleep(ms)
  *   post(msg)      sync: send a message to the web app's port
  *   cancelled()    sync: true once the user cancelled
@@ -84,6 +90,16 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
   let tab;
   let reopens = 0;
 
+  // The user is looking at the store tab, so the reason for waiting is shown
+  // there too. Best effort: a sign-in page may be on a host we cannot touch.
+  const notify = async (text) => {
+    try {
+      await deps.notify?.(tab, text);
+    } catch {
+      /* the BudgetFork tab says it as well */
+    }
+  };
+
   // Waits until the user is signed in in the store tab (they sign in
   // themselves). Returns the reason to stop, or null when ready.
   const waitReady = async () => {
@@ -91,12 +107,28 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
     if (r.signedIn) return null;
     deps.post({ type: 'needs_signin', store: basket.store, note: r.note });
     const deadline = deps.now() + signinTimeoutMs;
-    while (!r.signedIn) {
-      if (deps.cancelled()) return 'cancelled';
-      if (deps.now() > deadline) return `not signed in to ${basket.store}`;
+    // Signing in reloads the page, so one "yes" can come just before another
+    // page load: two in a row are needed before anything is added.
+    for (let yes = 0; yes < 2; ) {
+      if (deps.cancelled()) {
+        await notify('');
+        return 'cancelled';
+      }
+      if (deps.now() > deadline) {
+        await notify('');
+        return `not signed in to ${adapter.hosts[0]}`;
+      }
+      if (!r.signedIn) await notify(signinNotice(r.note, 'Your basket is filled right after.'));
       await deps.sleep(signinPollMs);
-      r = await deps.ready(tab);
+      try {
+        r = await deps.ready(tab);
+      } catch (e) {
+        if (isTabGone(e)) throw e;
+        r = { signedIn: false, note: r.note }; // between pages, or on the store's sign-in host
+      }
+      yes = r.signedIn ? yes + 1 : 0;
     }
+    await notify('');
     return null;
   };
 
@@ -154,7 +186,10 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
       if (res?.note) out.note = String(res.note).slice(0, 200);
       lines.push(out);
       deps.post({ type: 'progress', line: out });
-      if (res?.authLost) return stop(`signed out of ${basket.store} during the run`);
+      if (res?.authLost) {
+        const why = !out.note || out.note === 'signed out' ? 'you are signed out there: sign in and fill again' : out.note;
+        return stop(`stopped at ${adapter.hosts[0]}: ${why}`);
+      }
       await deps.sleep(paceMs);
     }
 
