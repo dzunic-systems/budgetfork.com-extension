@@ -107,3 +107,11 @@ test('addLine: a loose line is added by weight in kg, rounded up to 100 g', asyn
   assert.deepEqual(await unioncoop.addLine({ ...w, buy_qty: 15 }), { status: 'added' });
   assert.equal(new URLSearchParams(calls.find((c) => c.url.startsWith('/checkout/cart/add/')).init.body).get('qty'), '0.1');
 });
+
+test('addLine: a loose line follows the shop\'s own weight step', async () => {
+  for (const [pack_qty, buy_qty, want] of [[500, 100, '0.5'], [500, 700, '1'], [250, 250, '0.25'], [250, 300, '0.5'], [200, 150, '0.2']]) {
+    calls = [];
+    assert.deepEqual(await unioncoop.addLine({ store_product_id: '6192', packs: 0, by_weight: true, pack_unit: 'g', pack_qty, buy_qty }), { status: 'added' });
+    assert.equal(new URLSearchParams(calls.find((c) => c.url.startsWith('/checkout/cart/add/')).init.body).get('qty'), want);
+  }
+});

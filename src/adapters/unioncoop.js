@@ -55,14 +55,18 @@ export const unioncoop = {
   /** In page: add line.packs of line.store_product_id to the cart. */
   addLine: async function addLine(line) {
     // Loose items (the scraper's "sold by weight": a "/100g" step on the
-    // card) take a weight in kg, 0.1 steps (checked live 2026-12-24:
-    // qty 0.1 = AED 1.10 for "AED 1.10 /100g"). buy_qty is in grams.
+    // card) take a weight in kg (checked live 2026-12-24: qty 0.1 = AED 1.10
+    // for "AED 1.10 /100g"). The listed size (pack_qty: 100, 200, 250, 500 g or
+    // 1 kg) is the least the shop sells and its step; any other weight is
+    // dropped without a word (2026-12-28). buy_qty is in grams.
     let add = line.packs;
     if (line.by_weight) {
       if (line.pack_unit !== 'g' && line.pack_unit !== 'kg') return { status: 'not_supported', note: 'sold by weight: add it by hand' };
       if (!(line.buy_qty > 0)) return { status: 'not_supported', note: 'sold by weight: add it by hand' };
       const grams = line.pack_unit === 'kg' ? line.buy_qty * 1000 : line.buy_qty;
-      add = Math.max(1, Math.ceil(grams / 100 - 1e-9)) / 10;
+      const listed = line.pack_unit === 'kg' ? line.pack_qty * 1000 : line.pack_qty;
+      const step = listed > 0 ? listed : 100;
+      add = Math.round(Math.max(1, Math.ceil(grams / step - 1e-9)) * step) / 1000;
     }
     const id = String(line.store_product_id).trim();
     if (!/^\d+$/.test(id)) return { status: 'not_found', note: 'no Union Coop product id' };
