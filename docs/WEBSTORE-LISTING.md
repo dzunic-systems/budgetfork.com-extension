@@ -105,7 +105,7 @@ data. Store names and logos inside the store's own page are fine; the listing co
 The dashboard has **one** field for all host permissions (max 1,000 characters). Use this there; the per-host
 lines below are the detail behind it:
 
-> The extension fills the user's own cart on the supermarket they chose in BudgetFork, so it needs access to exactly these supported store sites: tienda.mercadona.es, www.dia.es, compraonline.condis.es, www.carrefour.es, www.choithrams.com, www.kibsons.com (and api.kibsons.com, the cart API its own pages call), gcc.luluhypermarket.com, www.unioncoop.ae, www.spinneys.com. On the one store being filled it checks that the user is signed in, adds the approved products through that store's own cart, reads the cart back to report each line, and stops at the cart. It runs only after the user clicks Fill basket in BudgetFork, never opens checkout or payment, and accesses no other sites.
+> The extension fills the user's own cart on the supermarket they chose in BudgetFork, so it needs access to exactly these supported store sites: tienda.mercadona.es, www.dia.es, compraonline.condis.es, www.carrefour.es, www.choithrams.com, www.kibsons.com (and api.kibsons.com, the cart API its own pages call), gcc.luluhypermarket.com, www.unioncoop.ae, www.spinneys.com. After the user clicks Fill basket in BudgetFork, it checks they are signed in at the stores in that basket (showing a short sign-in notice in the store tab if not), adds the approved products through each store's own cart, reads the cart back to report each line, and stops at the cart. It never opens checkout or payment and accesses no other sites.
 
 ### Single purpose
 
@@ -194,51 +194,21 @@ step 2 above).
 
 ## Test instructions for reviewers
 
-Paste the following into the dashboard's **Test instructions** field; fill in the reviewer BudgetFork
-account email (created with `scripts/create-judges-account.sh`) and how the reviewer receives the
-one-time sign-in link (the address's mailbox is controlled by the owner). Do not paste passwords into
-this repository.
+Paste the text below into the dashboard's **Test instructions** field and replace `<SIGN-IN LINK>` with the
+reviewer account's reusable link (`cmd/signin-link`). The link signs in whoever holds it: never commit it.
 
-> **What the extension does.** BudgetFork Basket fills your own supermarket cart with a basket you
-> approved in BudgetFork, then stops at the store's cart page. You check out and pay at the store.
+> BudgetFork Basket adds a shopping basket approved in BudgetFork to the user's own cart on a supermarket website, then stops at the cart.
 >
-> **Before you start.**
-> 1. Install BudgetFork Basket from this listing (or load the submitted zip via
->    `chrome://extensions` → Developer mode → **Load unpacked**).
-> 2. Open `https://app.budgetfork.com`. BudgetFork is invite-only during the contest period; the
->    developer has invited the reviewer address supplied with this submission. Enter that address,
->    click **Email me a sign-in link**, and open the link sent to that mailbox. (If you need an
->    invitation email, write to eat@budgetfork.com.)
-> 3. Use a clean Chrome profile with no other extensions. The extension only acts in a store tab
->    where you are signed in yourself; it never asks for or sees a store password.
+> 1. Install the extension, then open this link in the same Chrome profile. It signs you in to a test account; no password or mailbox is needed: <SIGN-IN LINK>
+> 2. In the chat, send: Plan 2 dinners for 2 people in Barcelona, budget 40 euros, no dietary rules, any store, nothing at home
+> 3. When options appear, send: I'll take option A
+> 4. Click "Shop this plan", choose a shop option, then click "Fill basket at ...".
 >
-> **Test the fill (recommended store: Mercadona, Spain).**
-> 1. In the same Chrome profile, open `https://tienda.mercadona.es`, sign in with the test store
->    account you control, and set a Spanish delivery postcode (e.g. 08012). Empty the cart before
->    starting. If you do not have a store account, you can still test the sign-in gate: skip this
->    step and see **Test without a store sign-in** below.
-> 2. Back in BudgetFork, ask for a short plan (e.g. "Plan 1 dinner for 1 person in Barcelona, €10 at
->    mercadona") or open an existing saved plan, then click **Shop this plan · compare shops**.
-> 3. Choose **Only Mercadona**, wait for the per-store basket card, and click **Fill basket at
->    Mercadona**. The extension opens/focuses the Mercadona tab, adds each line one at a time, reports
->    progress in the BudgetFork tab, and finishes on the storefront with the cart drawer open.
-> 4. Check the cart: the added lines and their quantities should match the basket. The extension
->    never opens checkout or payment. Remove the test items from the store cart afterwards.
-> 5. The other supported store websites work the same way from their own basket cards. They need
->    their own signed-in test account and a delivery address in that store's country (the UAE stores
->    need a UAE address; Spinneys and Union Coop only open from a UAE IP address, and Choithrams needs
->    a saved delivery address). Mercadona is the simplest review path.
+> WITHOUT A STORE ACCOUNT: the extension opens the store and shows a notice there asking you to sign in. BudgetFork says "Sign in first at ..." and nothing is added.
 >
-> **Test without a store sign-in.** Sign out of the store (or use a store you are not signed in to),
-> open a basket card and click **Fill basket at …**. The extension opens the store tab and the
-> BudgetFork panel says to sign in to the store in that tab; it adds nothing, asks for no password
-> and keeps nothing. You can cancel/close the tab.
+> WITH A STORE ACCOUNT (free to create on the store's own site; Mercadona also asks for a Spanish postcode, e.g. 08012): sign in to the store in that tab and return to BudgetFork. Filling starts, each product is reported as added or not, and the store's cart opens. The extension never opens checkout or payment. Remove the test products afterwards.
 >
-> **What to verify in the package.** The manifest requests only `scripting`, `tabs` and the ten
-> store hostnames; there is no `storage`, `cookies`, `webRequest`, `history` or broad host permission;
-> no remote code is loaded; checkout/payment navigation is refused in `src/core.js` and the run stops
-> if the tab leaves the store. The service worker re-checks that the sender origin is
-> `https://app.budgetfork.com`.
+> We cannot supply supermarket accounts because they are personal. The Spanish stores are the easiest to test: two UAE stores open only from a UAE connection.
 
 ## Privacy policy page (approved by the owner 2026-12-25)
 
@@ -257,10 +227,10 @@ and keeps nothing of its own.
       inside has no `key`, no localhost origin, and the same version as the source manifest
 - [ ] Zip contains only `manifest.json`, `src/` and `icons/` (no `test/`, no `node_modules/`)
 - [ ] Listing text pasted (no store names in public text); 5 screenshots at 1280×800 uploaded
-- [ ] Permission justifications pasted (one per permission/host); data-use answers: none collected,
+- [ ] Permission justifications pasted; data use: Authentication information and Website content ticked,
       remote code: No, the three certifications ticked
 - [ ] Reviewer BudgetFork account created and its details entered in the private Test instructions
       field (not in this repo)
-- [ ] Visibility: Unlisted; submitted before 27 Dec
+- [ ] Visibility: Unlisted; submitted as early as possible before 4 Jan
 - [ ] After approval: new extension id set in production client env, client redeployed, listing URL
       set in `VITE_BASKET_EXTENSION_URL`
