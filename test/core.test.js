@@ -175,3 +175,65 @@ test('an adapter with a cart drawer gets showCart after the cart navigation', as
   await runFill(basket, deps, { paceMs: 1 });
   assert.deepEqual(calls, ['navigate', 'showCart']);
 });
+
+/** A store tab that Chrome loses: every call on an old tab id fails like Chrome's. */
+function vanishingTab(loseBefore) {
+  let current = 0;
+  const added = [];
+  const opened = [];
+  const check = (id) => {
+    if (id !== current) throw new Error(`No tab with id: ${id}.`);
+  };
+  return {
+    added,
+    opened,
+    over: {
+      openStoreTab: async () => {
+        opened.push(++current);
+        return current;
+      },
+      tabUrl: async (id) => {
+        if (loseBefore.has(added.length) && loseBefore.delete(added.length)) current += 100;
+        check(id);
+        return 'https://tienda.mercadona.es/';
+      },
+      ready: async (id) => (check(id), { signedIn: true }),
+      addLine: async (id, line) => (check(id), added.push(line.store_product_id), { status: 'added' }),
+      navigate: async (id) => check(id),
+    },
+  };
+}
+const four = { store: 'mercadona', lines: ['a', 'b', 'c', 'd'].map((id) => ({ store_product_id: id, packs: 1 })) };
+
+test('the store tab disappearing mid-run: reopened, every line added exactly once', async () => {
+  const t = vanishingTab(new Set([2]));
+  const { deps, posted } = fakeDeps(t.over);
+  const out = await runFill(four, deps, { paceMs: 1 });
+  assert.equal(out.error, undefined);
+  assert.deepEqual(t.added, ['a', 'b', 'c', 'd']);
+  assert.equal(t.opened.length, 2);
+  assert.equal(posted.at(-1).type, 'done');
+});
+
+test('a tab that keeps disappearing stops the run in plain words', async () => {
+  const t = vanishingTab(new Set([1, 2, 3]));
+  const { deps } = fakeDeps(t.over);
+  const out = await runFill(four, deps, { paceMs: 1 });
+  assert.match(out.error, /store tab was closed/);
+  assert.deepEqual(out.lines.map((l) => l.store_product_id), ['a', 'b', 'c']);
+});
+
+test('a line cut off while it was being added is reported, not repeated', async () => {
+  const tries = [];
+  const { deps } = fakeDeps({
+    addLine: async (_t, line) => {
+      tries.push(line.store_product_id);
+      if (line.store_product_id === 'a') throw new Error('Frame with ID 0 was removed.');
+      return { status: 'added' };
+    },
+  });
+  const out = await runFill(basket, deps, { paceMs: 1 });
+  assert.deepEqual(tries, ['a', 'b']);
+  assert.match(out.lines[0].note, /check your cart/);
+  assert.deepEqual(out.lines.map((l) => l.status), ['error', 'added']);
+});

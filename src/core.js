@@ -47,10 +47,17 @@ export function validateBasket(basket) {
   return null;
 }
 
+/** Chrome's words for a tab that no longer exists: nothing ran in it. */
+const isTabGone = (e) => /no tab with id/i.test(String(e?.message ?? e));
+
+/** How often a run reopens the store tab before it takes the hint and stops. */
+const MAX_REOPENS = 2;
+
 /**
  * runFill drives one basket. deps (all async unless noted):
  *   adapter        the store adapter (src/adapters/*.js)
- *   openStoreTab() → tab id, focused on the adapter's start URL
+ *   openStoreTab() → tab id, focused on the adapter's start URL; called again
+ *                  when the tab disappears during the run
  *   tabUrl(tab)    → the tab's current URL
  *   ready(tab)     → {signedIn, note?}  (runs adapter.ready in the page)
  *   addLine(tab, line) → {status, note?} (runs adapter.addLine in the page)
@@ -74,7 +81,49 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
   const { adapter } = deps;
   if (!adapter || adapter.store !== basket.store) return stop(`no adapter for ${basket.store}`);
 
-  const tab = await deps.openStoreTab();
+  let tab;
+  let reopens = 0;
+
+  // Waits until the user is signed in in the store tab (they sign in
+  // themselves). Returns the reason to stop, or null when ready.
+  const waitReady = async () => {
+    let r = await deps.ready(tab);
+    if (r.signedIn) return null;
+    deps.post({ type: 'needs_signin', store: basket.store, note: r.note });
+    const deadline = deps.now() + signinTimeoutMs;
+    while (!r.signedIn) {
+      if (deps.cancelled()) return 'cancelled';
+      if (deps.now() > deadline) return `not signed in to ${basket.store}`;
+      await deps.sleep(signinPollMs);
+      r = await deps.ready(tab);
+    }
+    return null;
+  };
+
+  // Runs step, and when the store tab is gone (closed, or replaced by Chrome:
+  // live 2026-12-27, 4 of 24 lines in) opens it again and repeats the step.
+  // Safe to repeat: "no tab with id" means the step never reached the store.
+  const inTab = async (step) => {
+    let lost = false;
+    for (;;) {
+      try {
+        if (lost) {
+          tab = await deps.openStoreTab();
+          const why = await waitReady();
+          if (why) throw new Error(why);
+          lost = false;
+        }
+        return await step();
+      } catch (e) {
+        if (!isTabGone(e)) throw e;
+        if (deps.cancelled()) throw new Error('cancelled');
+        if (reopens >= MAX_REOPENS) throw new Error('the store tab was closed; the remaining items were not added');
+        reopens++;
+        lost = true;
+      }
+    }
+  };
+
   const guard = async () => {
     const url = await deps.tabUrl(tab);
     if (isForbiddenUrl(url)) throw new Error('the store tab is on a checkout or payment page; stopping');
@@ -82,28 +131,24 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
   };
 
   try {
-    // Signed in? If not, ask the user and wait (they sign in themselves).
-    let r = await deps.ready(tab);
-    if (!r.signedIn) {
-      deps.post({ type: 'needs_signin', store: basket.store, note: r.note });
-      const deadline = deps.now() + signinTimeoutMs;
-      while (!r.signedIn) {
-        if (deps.cancelled()) return stop('cancelled');
-        if (deps.now() > deadline) return stop(`not signed in to ${basket.store}`);
-        await deps.sleep(signinPollMs);
-        r = await deps.ready(tab);
-      }
-    }
+    tab = await deps.openStoreTab();
+    const why = await inTab(waitReady);
+    if (why) return stop(why);
 
     for (const line of basket.lines) {
       if (deps.cancelled()) return stop('cancelled');
-      await guard();
-      let res;
-      try {
-        res = await deps.addLine(tab, line);
-      } catch (e) {
-        res = { status: 'error', note: String(e?.message ?? e).slice(0, 200) };
-      }
+      const res = await inTab(async () => {
+        await guard();
+        try {
+          return await deps.addLine(tab, line);
+        } catch (e) {
+          if (isTabGone(e)) throw e;
+          // It may have reached the store, so it is reported, never repeated.
+          const msg = String(e?.message ?? e);
+          const cut = /frame with id|tab was closed/i.test(msg);
+          return { status: 'error', note: cut ? 'the store tab closed while this was being added: check your cart' : msg.slice(0, 200) };
+        }
+      });
       const status = LINE_STATUSES.has(res?.status) ? res.status : 'error';
       const out = { store_product_id: line.store_product_id, status };
       if (res?.note) out.note = String(res.note).slice(0, 200);
@@ -115,7 +160,7 @@ export async function runFill(basket, deps, { paceMs = 1000, signinTimeoutMs = 5
 
     const cartUrl = adapter.cartUrl;
     if (isForbiddenUrl(cartUrl)) return stop('adapter cart URL is not allowed');
-    await deps.navigate(tab, cartUrl);
+    await inTab(() => deps.navigate(tab, cartUrl));
     if (adapter.showCart && deps.showCart) {
       // Stores whose cart is a drawer, not a page: open it. Best effort.
       try {

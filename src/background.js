@@ -129,6 +129,6 @@ function waitComplete(tabId, timeoutMs = 30000) {
     chrome.tabs.onUpdated.addListener(onUpd);
     chrome.tabs.get(tabId).then((t) => {
       if (t.status === 'complete') done();
-    });
+    }, done); // tab gone: the next step reports it
   });
 }
