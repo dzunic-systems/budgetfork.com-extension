@@ -15,6 +15,9 @@
 //   refusals  400 {product: ["Invalid pk …"]} (unknown product);
 //             400 {non_fields_error: ["You can add at most 6 …"],
 //             quantity_limit: {limit, allowed_to_add}}.
+//             406 {non_field_errors: "This product cannot be purchased more
+//             than 0 piece(s).", error_code: "basket_300_3"}: out of stock
+//             (seen live 2027-01-01).
 // The cart wants the product pk; BudgetFork stores Lulu's SKU (the scraper's
 // listing key, which product slugs are built on). The pk is read from the
 // product's own page (the line's store_url, fetched as an RSC payload, ~300
@@ -99,7 +102,10 @@ export const lulu = {
     if (add.status === 401 || add.status === 403) return { status: 'error', note: 'signed out', authLost: true };
     const res = await add.json().catch(() => null);
     if (!add.ok) {
-      const msg = String(res?.non_fields_error?.[0] ?? res?.detail ?? '').slice(0, 160);
+      const msg = String(res?.non_fields_error?.[0] ?? res?.non_field_errors ?? res?.detail ?? '').slice(0, 160);
+      const cap = /more than (\d+) piece/i.exec(msg);
+      if (cap && Number(cap[1]) === 0) return { status: 'out_of_stock', note: 'out of stock at Lulu' };
+      if (cap) return { status: 'qty_limited', note: msg };
       if (res?.product) return { status: 'not_found', note: 'not sold at Lulu right now' };
       if (res?.quantity_limit) {
         const n = Number(res.quantity_limit.allowed_to_add);

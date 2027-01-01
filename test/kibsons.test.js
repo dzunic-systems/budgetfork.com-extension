@@ -76,3 +76,8 @@ test('addLine: stops at the shop limit', async () => {
   addReply = { status: 200, body: { status: 1, data: { itemQty: 1 } } };
   assert.equal((await kibsons.addLine({ store_product_id: 'LIM', packs: 2 })).status, 'qty_limited');
 });
+
+test('addLine: an answer of quantity 0 is out of stock (live 2027-01-01)', async () => {
+  addReply = { status: 200, body: { status: 1, data: { itemQty: 0 } } };
+  assert.equal((await kibsons.addLine({ store_product_id: 'HALTHKEXX30GA2', packs: 1 })).status, 'out_of_stock');
+});

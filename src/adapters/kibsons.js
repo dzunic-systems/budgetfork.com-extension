@@ -116,6 +116,8 @@ export const kibsons = {
       }
       const q = Number(a.j?.data?.itemQty);
       if (Number.isFinite(q)) {
+        // Out of stock: the line is kept in the cart greyed out, with quantity 0 in this answer (live 2027-01-01).
+        if (q === 0) return { status: 'out_of_stock', note: 'out of stock at Kibsons' };
         if (q <= qty) return { status: 'qty_limited', note: `Kibsons kept ${q}` };
         qty = q;
       } else {

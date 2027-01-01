@@ -72,6 +72,10 @@ test('addLine maps refusals and weighed items', async () => {
   assert.match(lim.note, /at most 6/);
   addReply = { status: 400, body: { product: ['Invalid pk'] } };
   assert.equal((await lulu.addLine({ store_product_id: '1469649_EA', store_url: URL1, packs: 1 })).status, 'not_found');
+  for (const [n, want] of [[0, 'out_of_stock'], [3, 'qty_limited']]) {
+    addReply = { status: 406, body: { non_field_errors: `This product cannot be purchased more than ${n} piece(s).`, error_code: 'basket_300_3' } };
+    assert.equal((await lulu.addLine({ store_product_id: '1469649_EA', store_url: URL1, packs: 4 })).status, want);
+  }
   addReply = { status: 403, body: {} };
   assert.equal((await lulu.addLine({ store_product_id: '1469649_EA', store_url: URL1, packs: 1 })).authLost, true);
 });
